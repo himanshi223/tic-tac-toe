@@ -1,0 +1,10 @@
+.game-container {
+    width: 400px;
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+}
+
+.cell {
+    font-size: 24px;
+    height: 30px;
+}
