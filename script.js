@@ -17,7 +17,7 @@ const Cell = ()=>{
 };
 
 
-const board = (()=>{
+const gameBoard= (()=>{
     let board =[];
     const rows = 3;
     const columns = 3;
@@ -72,41 +72,24 @@ const board = (()=>{
 
 
 const Player = (name, marker)=>{
-    const player = {
-        name,
-        marker
-    }
-    const getName = ()=>player.name;
-    const getMarker = ()=>player.marker;
+    const getName = ()=>name;
+    const getMarker = ()=>marker;
 
     return{getName, getMarker};
 }
 
 
-const GameController = (player1= Player("player1","x"), player2 = Player("player2","o"))=>{
+const GameController = (player1, player2)=>{
     let currentPlayer = player1;
 
+    const getCurrentPlayer = ()=>currentPlayer;
+    const getNextPlayer = ()=>currentPlayer === player1? player2:player1;
     const changePlayer = () => {
         currentPlayer = currentPlayer === player1 ? player2 : player1;
     }
 
-    const playRound = (row, column) =>{
-        if(!winner() && !tie()){
-            if(board.markBoard(currentPlayer.getMarker(), row, column)!=="invalid"){
-            board.printBoard();
-            changePlayer();
-            }
-        }
-        if(winner()){
-            return winner();
-        }
-        if(tie()){
-            return "tied";
-        }
-    }
-
     const winner = ()=>{
-        const currBoard = board.getBoard();
+        const currBoard = gameBoard.getBoard();
         let first, second, third;
         //checking row wise
         for(let i=0;i<3;i++){
@@ -123,7 +106,7 @@ const GameController = (player1= Player("player1","x"), player2 = Player("player
             second = currBoard[1][i].getValue();
             third = currBoard[2][i].getValue();
             if(first == second && second == third && third !== "" ){
-                return first === player1.getMarker()? player1.getName():player2.getName();
+                return first === player1.getMarker()? player1:player2;
             }
         }
         //check diagonal left to right
@@ -131,7 +114,7 @@ const GameController = (player1= Player("player1","x"), player2 = Player("player
         second = currBoard[1][1].getValue();
         third = currBoard[2][2].getValue();
         if(first == second && second == third && third !== "" ){
-            return first === player1.getMarker()? player1.getName():player2.getName();
+            return first === player1.getMarker()? player1:player2;
         }
 
 
@@ -139,13 +122,13 @@ const GameController = (player1= Player("player1","x"), player2 = Player("player
         second = currBoard[1][1].getValue();
         third = currBoard[2][0].getValue();
         if(first == second && second == third && third !== "" ){
-            return first === player1.getMarker()? player1.getName():player2.getName();
+            return first === player1.getMarker()? player1:player2;
         }
             return false;
     }
 
     const tie= ()=>{
-        const currBoard = board.getBoard();
+        const currBoard = gameBoard.getBoard();
         let isTie = true;
         currBoard
             .forEach((row)=>row
@@ -153,71 +136,152 @@ const GameController = (player1= Player("player1","x"), player2 = Player("player
             if(cell.getValue()=="")
                 isTie = false;
         }));
-        console.log(isTie);
 
         return isTie;
+    }
+
+    const playRound = (row, column) =>{
+        let result;
+        if(!winner() && !tie()){
+            result = gameBoard.markBoard(currentPlayer.getMarker(), row, column);
+        }
+        let winningPlayer = winner();
+        if(winningPlayer){
+            return "winner";
+        }
+        if(tie()){
+            return "tied";
+        }
+        if(result != "invalid"){
+            changePlayer();
+        }
     }
 
 
     return {
         playRound,
-        getBoard : board.getBoard,
-        resetBoard: board.resetBoard
+        getCurrentPlayer,
+        getNextPlayer
     }
 
 }
 
 const displayController = (()=>{
-    const game = GameController();
-    const board = game.getBoard();
-    const winnerMsg = document.querySelector(".winner-msg");
+    const board = gameBoard.getBoard();
+    const playerInfo = document.querySelector("#player-info")
+    const status = document.querySelector(".status");
     const gameContainer = document.querySelector(".game-container");
-    const resetButton = document.querySelector(".reset");
+    const buttonContainer = document.querySelector(".start-restart-button");
 
-    const renderBoard = ()=>{
-        gameContainer.textContent =""
-        board.
-            forEach((row,rowIndex)=>row.
-            forEach(
-                (cell,colIndex)=>{
-                    const btn = document.createElement("button");
-                    btn.classList.add("cell");
-                    btn.textContent = cell.getValue();
-                    btn.dataset.row=rowIndex;
-                    btn.dataset.column=colIndex;
-                    gameContainer.appendChild(btn);
+    let player1;
+    let player2;
 
-                    btn.addEventListener(("click"),updateState);
+    
+    const addStartButton = ()=>{
+
+        const startButton = document.createElement("button");
+        startButton.classList.add("start");
+        startButton.textContent = "Start";
+        buttonContainer.appendChild(startButton);
+        startButton.addEventListener("click",()=>{
+            
+            playerInfo.showModal();
+            const form = document.querySelector("#player-info form")
+            const closeButton = document.querySelector("#player-info .close");
+            const submitButton = document.querySelector("#player-info .submit");
+
+            const submitClicked = (e)=>{
+                e.preventDefault();
+
+                let player1Input = document.querySelector("#player1").value;
+                let player2Input = document.querySelector("#player2").value;
+                player1 = player1Input === "" ? "player1":player1Input;
+                player2 = player2Input === "" ? "player2":player2Input;
+                form.reset();
+                playerInfo.close();    
+                submitButton.removeEventListener("click",submitClicked);
+                startButton.remove();
+
+                const game = GameController(Player(player1,"x"),Player(player2,"o"));
+                let activePlayer = game.getCurrentPlayer();
+                status.textContent = activePlayer.getName() + "(" + activePlayer.getMarker() +")'s turn";
+                const renderBoard = ()=>{
+                    gameContainer.textContent ="";
+                    board.
+                        forEach((row,rowIndex)=>row.
+                        forEach(
+                            (cell,colIndex)=>{
+                                const btn = document.createElement("button");
+                                btn.classList.add("cell");
+                                btn.textContent = cell.getValue();
+                                btn.dataset.row=rowIndex;
+                                btn.dataset.column=colIndex;
+                                gameContainer.appendChild(btn);
+                                btn.addEventListener("click",(e)=> updateState(e));
+                            }
+                        )
+                    );
                 }
-            )
-        );
+
+                const updateState = (e)=>{
+                    cell = e.target;
+                    result = game.playRound(cell.dataset.row, cell.dataset.column);
+                    let currentPlayer = game.getCurrentPlayer();
+                    
+                    if(result === "tied"){
+                        status.textContent = "Match tied";
+                        e.target.removeEventListener("click", updateState);
+                    }
+
+                    else if(result === "winner"){
+                        status.textContent ="";
+                        status.textContent = currentPlayer.getName() + "(" + currentPlayer.getMarker() + ") won!";
+                        e.target.removeEventListener("click", updateState);
+                    }
+
+                    else {
+                        status.textContent = currentPlayer.getName() + "(" + currentPlayer.getMarker() +")'s turn."
+                    }
+                    renderBoard();
+                }
+                renderBoard();
+                addResetButton();
+            }
+
+            submitButton.addEventListener("click",submitClicked);
+
+
+            form.addEventListener("keydown",(e)=>{
+                if(e.keyCode==13){
+                e.preventDefault();
+            }
+            });
+
+
+            closeButton.addEventListener("click",(e)=>{
+                e.preventDefault();
+                form.reset();
+                playerInfo.close();
+            })
+        });
     }
 
-    const updateState = (e)=>{
-        cell = e.target;
-        result = game.playRound(cell.dataset.row, cell.dataset.column);
-        if(result == "tied"){
-            winnerMsg.textContent = "tied";
-        }
-
-        if(result == "player1"){
-            winnerMsg.textContent = "player 1 won";
-        }
-
-        if(result== "player2"){
-            winnerMsg.textContent = "player 2 won";
-        }
-        renderBoard();
+    const addResetButton = ()=>{
+        const resetButton= document.createElement("button");
+        resetButton.classList.add("reset");
+        resetButton.textContent = "Reset";
+        buttonContainer.appendChild(resetButton);
+        resetButton.addEventListener("click", ()=>{
+            resetButton.remove();
+            addStartButton();
+            gameBoard.resetBoard();
+            status.textContent = "";
+            gameContainer.textContent = "";
+        });
     }
 
-    resetButton.addEventListener("click", ()=>{
-        game.resetBoard();
-        renderBoard();
-    });
-
-
-
-renderBoard();
+    addStartButton();
+    
 })();
 
 

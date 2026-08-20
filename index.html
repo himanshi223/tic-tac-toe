@@ -11,8 +11,25 @@
     <header>
         <h1>Tic Tac Toe</h1>
     </header>
-    <div class="winner-msg"></div>
+    <div class="start-restart-button">
+    </div>
+    <dialog id="player-info">
+        <form method="post" action="">
+            <p>
+                <label for="player1">Player1 Name:</label>
+                <input id="player1" type="text" name="player1name" required/>
+            </p>
+            <p>
+                <label for="player2">Player2 Name:</label>
+                <input id="player2" type="text" name="player2name" required/>
+            </p>
+            <div class="buttons">
+                <button class="close">Cancel</button>
+                <button class="submit">Done</button>
+            </div>
+        </form>
+    </dialog>
+    <div class="status"></div>
     <div class="game-container"></div>
-    <button class="reset">Reset Game</button>
 </body>
 </html>
